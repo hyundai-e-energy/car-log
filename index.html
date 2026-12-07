@@ -82,7 +82,7 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.list-head select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.sel { width: 100%; padding: 9px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 ul.log { list-style: none; margin: 0; padding: 0; }
 ul.log li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
 ul.log li:first-child { border-top: 0; }
@@ -100,6 +100,22 @@ dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--s
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 dialog h2 { margin: 0 0 6px; font-size: 19px; }
 dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+#printOnly { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .wrap, dialog { display: none !important; }
+  #printOnly { display: block; font-size: 11px; line-height: 1.45; color: #000; }
+  #printOnly h1 { font-size: 20px; margin: 0 0 4px; }
+  #printOnly .sub { margin: 0 0 10px; font-size: 12px; }
+  #printOnly table { width: 100%; border-collapse: collapse; }
+  #printOnly th, #printOnly td { border: 1px solid #555; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #printOnly th { background: #e8e8e8; }
+  #printOnly td.n { text-align: right; white-space: nowrap; }
+  #printOnly tr { page-break-inside: avoid; }
+  #printOnly thead { display: table-header-group; }
+  #printOnly .sum { margin-top: 10px; font-size: 12px; font-weight: 700; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -138,12 +154,18 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
   <section class="panel">
     <div class="list-head">
       <h2 style="margin:0">기록</h2>
-      <select id="filter" aria-label="차량 필터"></select>
+      <button class="link-btn" id="pdf" type="button">PDF로 저장</button>
+    </div>
+    <div class="grid2" style="margin-bottom:6px">
+      <select id="filter" class="sel" aria-label="차량 필터"></select>
+      <select id="monthFilter" class="sel" aria-label="기간 필터"></select>
     </div>
     <ul class="log" id="list"></ul>
     <button class="link-btn" id="more" type="button" hidden>더 보기</button>
   </section>
 </div>
+
+<div id="printOnly"></div>
 
 <dialog id="gate">
   <form method="dialog" id="gateForm">
@@ -158,8 +180,8 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
 /* ===== 여기만 수정하세요 ===== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyla8mGrj3TU29ZQhU3zY-aXFvOQCrecYOeM1BExNHR9g4gBT8LUZxrfAer3s-9zcu6/exec'; // Apps Script 웹 앱 URL
 const VEHICLES = [                                                            // 차량 4대 (종류, 번호)
-  { kind: '셀토스', plate: '12가3456' },
-  { kind: '포터1', plate: '23나4567' },
+  { kind: '셀토스', plate: '291부 1819' },
+  { kind: '포터1', plate: '84무 9653' },
   { kind: '포터2', plate: '34다5678' },
   { kind: '포터3', plate: '45라6789' }
 ];
@@ -176,6 +198,14 @@ const won = (n) => n.toLocaleString('ko-KR') + '원';
 const km = (n) => n.toLocaleString('ko-KR');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date().toLocaleDateString('sv-SE');
+const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+function normDate(d) { // 'Mon Dec 07 2026 ...' 같은 형태도 2026-12-07로 바꿔 줍니다
+  d = String(d);
+  if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+  const m = d.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{1,2}) (\d{4})/);
+  if (m && MON[m[1]]) return m[3] + '-' + String(MON[m[1]]).padStart(2, '0') + '-' + m[2].padStart(2, '0');
+  return d;
+}
 
 let group = store.get('group');
 let items = [];
@@ -195,7 +225,7 @@ async function api(body) {
 }
 async function load() {
   try {
-    items = (await api({ action: 'list' })).items;
+    items = (await api({ action: 'list' })).items.map((i) => Object.assign(i, { date: normDate(i.date) }));
     render();
   } catch (e) {
     setStatus('기록을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.', true);
@@ -243,8 +273,8 @@ function renderCards() {
   }).join('');
 }
 function renderList() {
-  const f = $('filter').value;
-  const rows = items.filter((i) => !f || i.plate === f)
+  const f = $('filter').value, m = $('monthFilter').value;
+  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)))
     .sort((a, b) => (b.date.localeCompare(a.date)) || (b.odo - a.odo));
   $('list').innerHTML = rows.length ? rows.slice(0, shown).map((i) => {
     const cls = i.type === '주유' ? 'fuel' : i.type === '오일교환' ? 'oil' : '';
@@ -257,7 +287,7 @@ function renderList() {
   }).join('') : '<li class="empty">아직 기록이 없습니다. 위에서 첫 기록을 저장해 보세요.</li>';
   $('more').hidden = rows.length <= shown;
 }
-function render() { renderCards(); renderList(); }
+function render() { renderCards(); updateMonths(); renderList(); }
 
 function applyType() {
   const isFuel = type === '주유';
@@ -265,6 +295,41 @@ function applyType() {
   $('litersField').hidden = !isFuel;
   $('destLabel').textContent = type === '운행' ? '목적지' : '장소 (선택)';
   $('dest').required = type === '운행';
+}
+
+function updateMonths() {
+  const cur = $('monthFilter').value;
+  const ms = Array.from(new Set(items.map((i) => i.date.slice(0, 7)))).sort().reverse();
+  $('monthFilter').innerHTML = '<option value="">전체 기간</option>' +
+    ms.map((m) => '<option value="' + m + '">' + m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월</option>').join('');
+  $('monthFilter').value = ms.includes(cur) ? cur : '';
+}
+function printPdf() {
+  const f = $('filter').value, m = $('monthFilter').value;
+  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.odo - b.odo);
+  if (!rows.length) { alert('저장할 기록이 없습니다.'); return; }
+  const veh = f ? VEHICLES.find((x) => x.plate === f) : null;
+  const period = m ? m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월' : '전체 기간';
+  const fuel = rows.filter((i) => i.type === '주유');
+  const sumCost = fuel.reduce((s, i) => s + i.cost, 0);
+  const sumL = fuel.reduce((s, i) => s + i.liters, 0);
+  let sum = '주유 ' + fuel.length + '건 / 주유량 합계 ' + (Math.round(sumL * 100) / 100) + 'L / 주유금액 합계 ' + won(sumCost);
+  if (f) {
+    const odos = rows.map((i) => i.odo);
+    sum += ' / 기간 내 주행거리 ' + km(Math.max.apply(null, odos) - Math.min.apply(null, odos)) + 'km';
+  }
+  $('printOnly').innerHTML =
+    '<h1>차량 운행일지</h1><p class="sub">차량: ' + esc(veh ? veh.kind + ' ' + veh.plate : '전체') +
+    ' / 기간: ' + esc(period) + ' / 출력일: ' + today() + '</p>' +
+    '<table><thead><tr><th>날짜</th><th>차량</th><th>운전자</th><th>구분</th><th>목적지/장소</th>' +
+    '<th>주행거리(km)</th><th>주유량(L)</th><th>주유금액(원)</th><th>메모</th></tr></thead><tbody>' +
+    rows.map((i) => '<tr><td>' + esc(i.date) + '</td><td>' + esc(i.kind + ' ' + i.plate) + '</td><td>' + esc(i.driver) +
+      '</td><td>' + esc(i.type) + '</td><td>' + esc(i.dest) + '</td><td class="n">' + km(i.odo) +
+      '</td><td class="n">' + (i.liters || '') + '</td><td class="n">' + (i.cost ? km(i.cost) : '') +
+      '</td><td>' + esc(i.memo) + '</td></tr>').join('') +
+    '</tbody></table><p class="sum">' + esc(sum) + '</p>';
+  window.print();
 }
 
 /* ---------- 초기화 ---------- */
@@ -301,6 +366,8 @@ $('changeGroup').addEventListener('click', openGate);
 $('types').addEventListener('change', (e) => { type = e.target.value; applyType(); });
 $('vehicle').addEventListener('change', renderCards);
 $('filter').addEventListener('change', () => { shown = 30; renderList(); });
+$('monthFilter').addEventListener('change', () => { shown = 30; renderList(); });
+$('pdf').addEventListener('click', printPdf);
 $('more').addEventListener('click', () => { shown += 30; renderList(); });
 $('cards').addEventListener('click', (e) => {
   const b = e.target.closest('.card'); if (!b) return;
