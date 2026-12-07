@@ -3,19 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b6e6a">
+<meta name="theme-color" content="#a6e84f">
 <title>차량 운행일지</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root {
-  --bg: #f3f5f4; --surface: #ffffff; --ink: #14232b; --muted: #5b6b73; --line: #d8dfdc;
-  --accent: #0b6e6a; --accent-ink: #ffffff; --warn: #b4540a; --danger: #b3261e; --track: #e3e9e7;
+  --bg: #f2f7ec; --surface: #ffffff; --ink: #16241a; --muted: #5d6e62; --line: #dbe5d4;
+  --accent: #a6e84f; --accent-ink: #14301a; --accent-text: #2e7d1e;
+  --warn: #c2410c; --danger: #c62828; --track: #e5eddf;
+  --c-run: #4f8ff7; --c-fuel: #ff9a3c; --c-oil: #ffd23f; --c-etc: #b58cff; --ink-on: #14181a;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #10181c; --surface: #182227; --ink: #e8eeee; --muted: #93a4aa; --line: #2a383e;
-    --accent: #3fb5ae; --accent-ink: #072523; --warn: #e08a3c; --danger: #ef8a82; --track: #2a383e;
+    --bg: #121714; --surface: #1c2420; --ink: #eef4ec; --muted: #9fb0a3; --line: #2d3a33;
+    --accent: #a6e84f; --accent-ink: #14301a; --accent-text: #a6e84f;
+    --warn: #ffa45c; --danger: #ff8a80; --track: #2d3a33;
     color-scheme: dark;
   }
 }
@@ -27,27 +33,30 @@ body {
   font-size: 16px; line-height: 1.5;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
 }
-.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 48px; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 104px; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 14px; }
 header.top h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
 .group-chip { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-.group-chip b { color: var(--ink); font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-chip b { background: var(--accent); color: var(--accent-ink); padding: 2px 10px; border-radius: 99px; font-weight: 700; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.link-btn { background: none; border: 0; color: var(--accent); padding: 6px 4px; font-size: 14px; text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.link-btn { background: none; border: 0; color: var(--accent-text); padding: 6px 4px; font-size: 14px; text-decoration: underline; }
 
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
-  text-align: left; width: 100%;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--vc) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--vc) 40%, var(--line));
+  border-top: 5px solid var(--vc);
+  border-radius: 10px; padding: 10px 14px 12px; text-align: left; width: 100%;
 }
-.card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.card[aria-pressed="true"] { border-color: var(--vc); box-shadow: 0 0 0 2px var(--vc); }
 .card .name { font-weight: 700; font-size: 15px; }
 .card .odo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
 .card .odo small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }
 .gauge { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.gauge i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.gauge i { display: block; height: 100%; background: var(--vc, var(--accent)); border-radius: 3px; }
 .gauge.warn i { background: var(--warn); }
 .card .meta { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 .card .meta.warn { color: var(--warn); font-weight: 600; }
@@ -61,8 +70,13 @@ button { cursor: pointer; }
   display: block; text-align: center; padding: 9px 2px; border: 1px solid var(--line); border-radius: 8px;
   font-size: 14px; font-weight: 600; color: var(--muted); background: var(--bg);
 }
-.types input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.types input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.types label:nth-child(1) { --c: var(--c-run); }
+.types label:nth-child(2) { --c: var(--c-fuel); }
+.types label:nth-child(3) { --c: var(--c-oil); }
+.types label:nth-child(4) { --c: var(--c-etc); }
+.types span { border-color: color-mix(in srgb, var(--c) 60%, var(--line)); }
+.types input:checked + span { background: var(--c); border-color: var(--c); color: var(--ink-on); }
+.types input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field { display: block; margin-bottom: 12px; }
 .field > span { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
@@ -78,7 +92,7 @@ button { cursor: pointer; }
 .primary:disabled { opacity: 0.6; }
 .status { min-height: 22px; margin: 10px 0 0; font-size: 14px; }
 .status.err { color: var(--danger); }
-.status.ok { color: var(--accent); }
+.status.ok { color: var(--accent-text); }
 [hidden] { display: none !important; }
 
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
@@ -87,9 +101,11 @@ ul.log { list-style: none; margin: 0; padding: 0; }
 ul.log li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
 ul.log li:first-child { border-top: 0; }
 .row1 { font-weight: 600; }
-.tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--track); margin-right: 6px; }
-.tag.oil { background: var(--warn); color: #fff; }
-.tag.fuel { background: var(--accent); color: var(--accent-ink); }
+.tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: var(--track); margin-right: 6px; color: var(--ink-on); }
+.tag.run { background: var(--c-run); }
+.tag.fuel { background: var(--c-fuel); }
+.tag.oil { background: var(--c-oil); }
+.tag.etc { background: var(--c-etc); }
 .row2 { font-size: 14px; color: var(--muted); grid-column: 1; }
 .row3 { font-size: 14px; grid-column: 1; overflow-wrap: anywhere; }
 .amount { grid-row: 1; grid-column: 2; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -101,13 +117,25 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 dialog h2 { margin: 0 0 6px; font-size: 19px; }
 dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
-.chips button { min-height: 36px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 600; }
-.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chips button { min-height: 36px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--c, var(--accent-text)) 55%, var(--line)); border-radius: 99px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 600; }
+.chips button[data-t="운행"] { --c: var(--c-run); }
+.chips button[data-t="주유"] { --c: var(--c-fuel); }
+.chips button[data-t="오일교환"] { --c: var(--c-oil); }
+.chips button[data-t="기타"] { --c: var(--c-etc); }
+.chips button[aria-pressed="true"] { background: var(--c, var(--accent)); border-color: var(--c, var(--accent)); color: var(--ink-on); }
+#tab-input .panel { border-top: 4px solid var(--accent); }
+#tab-log { border-top: 4px solid var(--c-run); }
 #printOnly { display: none; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.tabbar button { flex: 1; max-width: 260px; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-size: 12.5px; font-weight: 600; }
+.tabbar .pill { width: 58px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+.tabbar svg { width: 22px; height: 22px; }
+.tabbar button[aria-current="page"] { color: var(--ink); }
+.tabbar button[aria-current="page"] .pill { background: var(--accent); color: var(--accent-ink); }
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
   html, body { background: #fff !important; color: #000 !important; }
-  .wrap, dialog { display: none !important; }
+  .wrap, dialog, .tabbar { display: none !important; }
   #printOnly { display: block; font-size: 11px; line-height: 1.45; color: #000; }
   #printOnly h1 { font-size: 20px; margin: 0 0 4px; }
   #printOnly .sub { margin: 0 0 10px; font-size: 12px; }
@@ -129,6 +157,7 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
     <div class="group-chip">그룹 <b id="groupName">-</b><button class="link-btn" id="changeGroup" type="button">변경</button></div>
   </header>
 
+  <div id="tab-input">
   <section class="cards" id="cards" aria-label="차량별 현황"></section>
 
   <section class="panel">
@@ -154,7 +183,9 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
     </form>
   </section>
 
-  <section class="panel">
+  </div>
+
+  <section class="panel" id="tab-log" hidden>
     <div class="list-head">
       <h2 style="margin:0">기록</h2>
       <button class="link-btn" id="pdf" type="button">PDF로 저장</button>
@@ -168,6 +199,11 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
     <button class="link-btn" id="more" type="button" hidden>더 보기</button>
   </section>
 </div>
+
+<nav class="tabbar" aria-label="화면 이동">
+  <button type="button" data-tab="input" aria-current="page"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>입력</button>
+  <button type="button" data-tab="log"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>기록</button>
+</nav>
 
 <div id="printOnly"></div>
 
@@ -193,6 +229,8 @@ const OIL_INTERVAL = 5000;                                                    //
 /* ============================ */
 
 const TYPES = ['운행', '주유', '오일교환', '기타'];
+const TYPECLS = { '운행': 'run', '주유': 'fuel', '오일교환': 'oil', '기타': 'etc' };
+const VCOLORS = ['#ff7a7a', '#3fd0a4', '#3cc8e8', '#ff8fd0']; // 차량 카드 색 (1~4번째 차량)
 let typeFilter = '';
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -253,7 +291,7 @@ function stats(v) {
 }
 function renderCards() {
   const selected = $('vehicle').value;
-  $('cards').innerHTML = VEHICLES.map((veh) => {
+  $('cards').innerHTML = VEHICLES.map((veh, idx) => {
     const v = veh.plate;
     const s = stats(v);
     let gauge = '', meta = '기록 없음';
@@ -272,7 +310,7 @@ function renderCards() {
       }
     }
     if (!gauge) meta = '<div class="meta">' + meta + '</div>';
-    return '<button type="button" class="card" data-v="' + esc(v) + '" aria-pressed="' + (v === selected) + '">' +
+    return '<button type="button" class="card" style="--vc:' + VCOLORS[idx % VCOLORS.length] + '" data-v="' + esc(v) + '" aria-pressed="' + (v === selected) + '">' +
       '<div class="name">' + esc(veh.kind) + ' <span style="font-weight:500;color:var(--muted)">' + esc(veh.plate) + '</span></div>' +
       '<div class="odo">' + (s.n ? km(s.odo) : '-') + '<small>km</small></div>' + gauge + meta + '</button>';
   }).join('');
@@ -282,7 +320,7 @@ function renderList() {
   const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)) && (!typeFilter || i.type === typeFilter))
     .sort((a, b) => (b.date.localeCompare(a.date)) || (b.odo - a.odo));
   $('list').innerHTML = rows.length ? rows.slice(0, shown).map((i) => {
-    const cls = i.type === '주유' ? 'fuel' : i.type === '오일교환' ? 'oil' : '';
+    const cls = TYPECLS[i.type] || '';
     const detail = [i.kind + ' ' + i.plate, i.driver, km(i.odo) + 'km'].concat(i.liters ? [i.liters + 'L'] : []).map(esc).join(' · ');
     return '<li><div class="row1"><span class="tag ' + cls + '">' + esc(i.type) + '</span>' + esc(i.date) + '</div>' +
       '<div class="amount">' + (i.cost ? won(i.cost) : '') + '</div>' +
@@ -337,6 +375,16 @@ function printPdf() {
   window.print();
 }
 
+function route() {
+  const t = location.hash === '#log' ? 'log' : 'input';
+  $('tab-input').hidden = t !== 'input';
+  $('tab-log').hidden = t !== 'log';
+  document.querySelectorAll('.tabbar button').forEach((b) => {
+    if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  window.scrollTo(0, 0);
+}
+
 /* ---------- 초기화 ---------- */
 function init() {
   $('types').innerHTML = TYPES.map((t, i) =>
@@ -353,6 +401,7 @@ function init() {
   applyType();
   $('groupName').textContent = group || '-';
   renderCards();
+  route();
   if (group) load(); else openGate();
 }
 function openGate() {
@@ -375,6 +424,11 @@ $('vehicle').addEventListener('change', renderCards);
 $('filter').addEventListener('change', () => { shown = 30; renderList(); });
 $('monthFilter').addEventListener('change', () => { shown = 30; renderList(); });
 $('pdf').addEventListener('click', printPdf);
+document.querySelector('.tabbar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  location.hash = b.dataset.tab === 'log' ? '#log' : '#input';
+});
+window.addEventListener('hashchange', route);
 $('typeChips').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   typeFilter = b.dataset.t; shown = 30;
