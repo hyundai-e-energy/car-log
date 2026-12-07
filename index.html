@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e6a">
+<title>차량 운행일지</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --ink: #14232b; --muted: #5b6b73; --line: #d8dfdc;
+  --accent: #0b6e6a; --accent-ink: #ffffff; --warn: #b4540a; --danger: #b3261e; --track: #e3e9e7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10181c; --surface: #182227; --ink: #e8eeee; --muted: #93a4aa; --line: #2a383e;
+    --accent: #3fb5ae; --accent-ink: #072523; --warn: #e08a3c; --danger: #ef8a82; --track: #2a383e;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-size: 16px; line-height: 1.5;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 48px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 14px; }
+header.top h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+.group-chip { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.group-chip b { color: var(--ink); font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.link-btn { background: none; border: 0; color: var(--accent); padding: 6px 4px; font-size: 14px; text-decoration: underline; }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  text-align: left; width: 100%;
+}
+.card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.card .name { font-weight: 700; font-size: 15px; }
+.card .odo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
+.card .odo small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.gauge { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.gauge i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.gauge.warn i { background: var(--warn); }
+.card .meta { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.card .meta.warn { color: var(--warn); font-weight: 600; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+.panel h2 { font-size: 17px; margin: 0 0 12px; }
+.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.types label { position: relative; }
+.types input { position: absolute; opacity: 0; inset: 0; }
+.types span {
+  display: block; text-align: center; padding: 9px 2px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 14px; font-weight: 600; color: var(--muted); background: var(--bg);
+}
+.types input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.types input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: block; margin-bottom: 12px; }
+.field > span { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  min-height: 46px;
+}
+.field textarea { resize: vertical; min-height: 64px; }
+.primary {
+  width: 100%; min-height: 50px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 700; font-size: 17px;
+}
+.primary:disabled { opacity: 0.6; }
+.status { min-height: 22px; margin: 10px 0 0; font-size: 14px; }
+.status.err { color: var(--danger); }
+.status.ok { color: var(--accent); }
+[hidden] { display: none !important; }
+
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.list-head select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+ul.log { list-style: none; margin: 0; padding: 0; }
+ul.log li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+ul.log li:first-child { border-top: 0; }
+.row1 { font-weight: 600; }
+.tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--track); margin-right: 6px; }
+.tag.oil { background: var(--warn); color: #fff; }
+.tag.fuel { background: var(--accent); color: var(--accent-ink); }
+.row2 { font-size: 14px; color: var(--muted); grid-column: 1; }
+.row3 { font-size: 14px; grid-column: 1; overflow-wrap: anywhere; }
+.amount { grid-row: 1; grid-column: 2; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.del { grid-row: 2; grid-column: 2; justify-self: end; background: none; border: 0; color: var(--muted); font-size: 13px; padding: 4px; text-decoration: underline; }
+.empty { color: var(--muted); padding: 18px 0 6px; text-align: center; }
+
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); width: min(92vw, 400px); padding: 20px; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+dialog h2 { margin: 0 0 6px; font-size: 19px; }
+dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>차량 운행일지</h1>
+    <div class="group-chip">그룹 <b id="groupName">-</b><button class="link-btn" id="changeGroup" type="button">변경</button></div>
+  </header>
+
+  <section class="cards" id="cards" aria-label="차량별 현황"></section>
+
+  <section class="panel">
+    <h2>기록 추가</h2>
+    <form id="form" autocomplete="off">
+      <div class="types" role="radiogroup" aria-label="기록 구분" id="types"></div>
+      <div class="grid2">
+        <label class="field"><span>날짜</span><input type="date" id="date" required></label>
+        <label class="field"><span>차량</span><select id="vehicle" required></select></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>계기판 주행거리 (km)</span><input type="number" id="odo" inputmode="numeric" min="0" step="1" required></label>
+        <label class="field"><span>운전자</span><input type="text" id="driver" maxlength="30" required></label>
+      </div>
+      <label class="field"><span id="destLabel">목적지</span><input type="text" id="dest" maxlength="60"></label>
+      <div class="grid2">
+        <label class="field" id="costField"><span id="costLabel">주유금액 (원)</span><input type="number" id="cost" inputmode="numeric" min="0" step="1"></label>
+        <label class="field" id="litersField"><span>주유량 (L)</span><input type="number" id="liters" inputmode="decimal" min="0" step="0.01"></label>
+      </div>
+      <label class="field"><span>메모 (선택)</span><textarea id="memo" maxlength="300"></textarea></label>
+      <button class="primary" id="submit" type="submit">기록 저장</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="list-head">
+      <h2 style="margin:0">기록</h2>
+      <select id="filter" aria-label="차량 필터"></select>
+    </div>
+    <ul class="log" id="list"></ul>
+    <button class="link-btn" id="more" type="button" hidden>더 보기</button>
+  </section>
+</div>
+
+<dialog id="gate">
+  <form method="dialog" id="gateForm">
+    <h2>그룹 코드를 입력하세요</h2>
+    <p>같은 코드를 입력한 사람끼리 같은 기록을 함께 봅니다. 코드를 아는 사람은 누구나 기록을 보고 쓸 수 있으니, 추측하기 어려운 코드를 쓰세요.</p>
+    <label class="field"><span>그룹 코드 (4자 이상)</span><input type="text" id="gateInput" minlength="4" maxlength="40" required autocapitalize="off" autocomplete="off"></label>
+    <button class="primary" type="submit">시작하기</button>
+  </form>
+</dialog>
+
+<script>
+/* ===== 여기만 수정하세요 ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyla8mGrj3TU29ZQhU3zY-aXFvOQCrecYOeM1BExNHR9g4gBT8LUZxrfAer3s-9zcu6/exec'; // Apps Script 웹 앱 URL
+const VEHICLES = [                                                            // 차량 4대 (종류, 번호)
+  { kind: '셀토스', plate: '12가3456' },
+  { kind: '포터1', plate: '23나4567' },
+  { kind: '포터2', plate: '34다5678' },
+  { kind: '포터3', plate: '45라6789' }
+];
+const OIL_INTERVAL = 5000;                                                    // 오일 교환 주기 (km)
+/* ============================ */
+
+const TYPES = ['운행', '주유', '오일교환'];
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem('carlog.' + k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem('carlog.' + k, v); } catch (e) {} }
+};
+const won = (n) => n.toLocaleString('ko-KR') + '원';
+const km = (n) => n.toLocaleString('ko-KR');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => new Date().toLocaleDateString('sv-SE');
+
+let group = store.get('group');
+let items = [];
+let type = '운행';
+let shown = 30;
+
+/* ---------- 서버 통신 ---------- */
+async function api(body) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ group }, body))
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || '요청에 실패했습니다.');
+  return data;
+}
+async function load() {
+  try {
+    items = (await api({ action: 'list' })).items;
+    render();
+  } catch (e) {
+    setStatus('기록을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.', true);
+  }
+}
+
+/* ---------- 화면 ---------- */
+function setStatus(msg, isErr) {
+  const el = $('status');
+  el.textContent = msg;
+  el.className = 'status ' + (msg ? (isErr ? 'err' : 'ok') : '');
+}
+function stats(v) {
+  const rs = items.filter((i) => i.plate === v);
+  const odo = rs.reduce((m, i) => Math.max(m, i.odo), 0);
+  const oil = rs.filter((i) => i.type === '오일교환').reduce((m, i) => Math.max(m, i.odo), 0);
+  const ym = today().slice(0, 7);
+  const fuel = rs.filter((i) => i.type === '주유' && i.date.startsWith(ym)).reduce((s, i) => s + i.cost, 0);
+  return { odo, oil, since: oil ? odo - oil : null, fuel, n: rs.length };
+}
+function renderCards() {
+  const selected = $('vehicle').value;
+  $('cards').innerHTML = VEHICLES.map((veh) => {
+    const v = veh.plate;
+    const s = stats(v);
+    let gauge = '', meta = '기록 없음';
+    if (s.n) {
+      meta = '이번 달 주유 ' + won(s.fuel);
+      if (s.since !== null) {
+        const pct = Math.min(s.since / OIL_INTERVAL, 1) * 100;
+        const warn = pct >= 90;
+        gauge = '<div class="gauge' + (warn ? ' warn' : '') + '"><i style="width:' + pct + '%"></i></div>';
+        meta = warn ? (s.since >= OIL_INTERVAL ? '오일 교환 시기 지남' : '오일 교환 임박')
+          : '오일 교환 후 ' + km(s.since) + 'km';
+        meta = '<div class="meta' + (warn ? ' warn' : '') + '">' + meta + '</div>';
+      } else {
+        gauge = '<div class="gauge"><i style="width:0"></i></div>';
+        meta = '<div class="meta">오일 교환 기록 없음</div>';
+      }
+    }
+    if (!gauge) meta = '<div class="meta">' + meta + '</div>';
+    return '<button type="button" class="card" data-v="' + esc(v) + '" aria-pressed="' + (v === selected) + '">' +
+      '<div class="name">' + esc(veh.kind) + ' <span style="font-weight:500;color:var(--muted)">' + esc(veh.plate) + '</span></div>' +
+      '<div class="odo">' + (s.n ? km(s.odo) : '-') + '<small>km</small></div>' + gauge + meta + '</button>';
+  }).join('');
+}
+function renderList() {
+  const f = $('filter').value;
+  const rows = items.filter((i) => !f || i.plate === f)
+    .sort((a, b) => (b.date.localeCompare(a.date)) || (b.odo - a.odo));
+  $('list').innerHTML = rows.length ? rows.slice(0, shown).map((i) => {
+    const cls = i.type === '주유' ? 'fuel' : i.type === '오일교환' ? 'oil' : '';
+    const detail = [i.kind + ' ' + i.plate, i.driver, km(i.odo) + 'km'].concat(i.liters ? [i.liters + 'L'] : []).map(esc).join(' · ');
+    return '<li><div class="row1"><span class="tag ' + cls + '">' + esc(i.type) + '</span>' + esc(i.date) + '</div>' +
+      '<div class="amount">' + (i.cost ? won(i.cost) : '') + '</div>' +
+      '<div class="row2">' + detail + '</div>' +
+      ((i.dest || i.memo) ? '<div class="row3">' + esc([i.dest ? '목적지: ' + i.dest : '', i.memo].filter(Boolean).join(' / ')) + '</div>' : '') +
+      '<button type="button" class="del" data-id="' + esc(i.id) + '">삭제</button></li>';
+  }).join('') : '<li class="empty">아직 기록이 없습니다. 위에서 첫 기록을 저장해 보세요.</li>';
+  $('more').hidden = rows.length <= shown;
+}
+function render() { renderCards(); renderList(); }
+
+function applyType() {
+  const isFuel = type === '주유';
+  $('costField').hidden = !isFuel;
+  $('litersField').hidden = !isFuel;
+  $('destLabel').textContent = type === '운행' ? '목적지' : '장소 (선택)';
+  $('dest').required = type === '운행';
+}
+
+/* ---------- 초기화 ---------- */
+function init() {
+  $('types').innerHTML = TYPES.map((t, i) =>
+    '<label><input type="radio" name="type" value="' + t + '"' + (i === 0 ? ' checked' : '') + '><span>' + t + '</span></label>').join('');
+  const opts = VEHICLES.map((v) => '<option value="' + esc(v.plate) + '">' + esc(v.kind + ' ' + v.plate) + '</option>').join('');
+  $('vehicle').innerHTML = opts;
+  $('filter').innerHTML = '<option value="">전체 차량</option>' + opts;
+  $('date').value = today();
+  $('driver').value = store.get('driver');
+  const lastV = store.get('vehicle');
+  if (VEHICLES.some((x) => x.plate === lastV)) $('vehicle').value = lastV;
+  applyType();
+  $('groupName').textContent = group || '-';
+  renderCards();
+  if (group) load(); else openGate();
+}
+function openGate() {
+  $('gateInput').value = group;
+  $('gate').showModal();
+}
+
+/* ---------- 이벤트 ---------- */
+$('gate').addEventListener('cancel', (e) => { if (!group) e.preventDefault(); });
+$('gateForm').addEventListener('submit', () => {
+  const v = $('gateInput').value.trim();
+  if (v.length < 4) return;
+  group = v; store.set('group', v);
+  $('groupName').textContent = v;
+  items = []; render(); load();
+});
+$('changeGroup').addEventListener('click', openGate);
+$('types').addEventListener('change', (e) => { type = e.target.value; applyType(); });
+$('vehicle').addEventListener('change', renderCards);
+$('filter').addEventListener('change', () => { shown = 30; renderList(); });
+$('more').addEventListener('click', () => { shown += 30; renderList(); });
+$('cards').addEventListener('click', (e) => {
+  const b = e.target.closest('.card'); if (!b) return;
+  $('vehicle').value = b.dataset.v; renderCards();
+});
+$('list').addEventListener('click', async (e) => {
+  const b = e.target.closest('.del'); if (!b) return;
+  if (!confirm('이 기록을 삭제할까요? 삭제하면 다른 사람 화면에서도 사라집니다.')) return;
+  try {
+    await api({ action: 'delete', id: b.dataset.id });
+    items = items.filter((i) => i.id !== b.dataset.id);
+    render(); setStatus('기록을 삭제했습니다.');
+  } catch (err) { setStatus(err.message, true); }
+});
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = $('vehicle').value, odo = Number($('odo').value);
+  const cur = stats(v).odo;
+  if (cur && odo < cur && !confirm(v + '의 최근 주행거리(' + km(cur) + 'km)보다 작은 값입니다. 그대로 저장할까요?')) return;
+  const veh = VEHICLES.find((x) => x.plate === v);
+  const record = {
+    date: $('date').value, kind: veh.kind, plate: v, driver: $('driver').value.trim(), type, odo,
+    dest: $('dest').value.trim(),
+    cost: type === '주유' ? Number($('cost').value) || 0 : 0,
+    liters: type === '주유' ? Number($('liters').value) || 0 : 0,
+    memo: $('memo').value.trim()
+  };
+  const btn = $('submit');
+  btn.disabled = true; btn.textContent = '저장 중…'; setStatus('');
+  try {
+    const res = await api({ action: 'add', record });
+    items.push(Object.assign({ id: res.id }, record));
+    store.set('driver', record.driver); store.set('vehicle', v);
+    ['odo', 'dest', 'cost', 'liters', 'memo'].forEach((k) => { $(k).value = ''; });
+    render(); setStatus('저장했습니다.');
+  } catch (err) {
+    setStatus('저장하지 못했습니다. ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = '기록 저장';
+  }
+});
+
+init();
+</script>
+</body>
+</html>
