@@ -54,7 +54,7 @@ button { cursor: pointer; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
 .panel h2 { font-size: 17px; margin: 0 0 12px; }
-.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
 .types label { position: relative; }
 .types input { position: absolute; opacity: 0; inset: 0; }
 .types span {
@@ -100,6 +100,9 @@ dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--s
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 dialog h2 { margin: 0 0 6px; font-size: 19px; }
 dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.chips button { min-height: 36px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #printOnly { display: none; }
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
@@ -160,6 +163,7 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
       <select id="filter" class="sel" aria-label="차량 필터"></select>
       <select id="monthFilter" class="sel" aria-label="기간 필터"></select>
     </div>
+    <div class="chips" id="typeChips" role="group" aria-label="구분 필터"></div>
     <ul class="log" id="list"></ul>
     <button class="link-btn" id="more" type="button" hidden>더 보기</button>
   </section>
@@ -188,7 +192,8 @@ const VEHICLES = [                                                            //
 const OIL_INTERVAL = 5000;                                                    // 오일 교환 주기 (km)
 /* ============================ */
 
-const TYPES = ['운행', '주유', '오일교환'];
+const TYPES = ['운행', '주유', '오일교환', '기타'];
+let typeFilter = '';
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem('carlog.' + k) || ''; } catch (e) { return ''; } },
@@ -274,7 +279,7 @@ function renderCards() {
 }
 function renderList() {
   const f = $('filter').value, m = $('monthFilter').value;
-  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)))
+  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)) && (!typeFilter || i.type === typeFilter))
     .sort((a, b) => (b.date.localeCompare(a.date)) || (b.odo - a.odo));
   $('list').innerHTML = rows.length ? rows.slice(0, shown).map((i) => {
     const cls = i.type === '주유' ? 'fuel' : i.type === '오일교환' ? 'oil' : '';
@@ -306,7 +311,7 @@ function updateMonths() {
 }
 function printPdf() {
   const f = $('filter').value, m = $('monthFilter').value;
-  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)))
+  const rows = items.filter((i) => (!f || i.plate === f) && (!m || i.date.startsWith(m)) && (!typeFilter || i.type === typeFilter))
     .sort((a, b) => a.date.localeCompare(b.date) || a.odo - b.odo);
   if (!rows.length) { alert('저장할 기록이 없습니다.'); return; }
   const veh = f ? VEHICLES.find((x) => x.plate === f) : null;
@@ -314,14 +319,14 @@ function printPdf() {
   const fuel = rows.filter((i) => i.type === '주유');
   const sumCost = fuel.reduce((s, i) => s + i.cost, 0);
   const sumL = fuel.reduce((s, i) => s + i.liters, 0);
-  let sum = '주유 ' + fuel.length + '건 / 주유량 합계 ' + (Math.round(sumL * 100) / 100) + 'L / 주유금액 합계 ' + won(sumCost);
+  let sum = (typeFilter && typeFilter !== '주유') ? rows.length + '건' : '주유 ' + fuel.length + '건 / 주유량 합계 ' + (Math.round(sumL * 100) / 100) + 'L / 주유금액 합계 ' + won(sumCost);
   if (f) {
     const odos = rows.map((i) => i.odo);
     sum += ' / 기간 내 주행거리 ' + km(Math.max.apply(null, odos) - Math.min.apply(null, odos)) + 'km';
   }
   $('printOnly').innerHTML =
     '<h1>차량 운행일지</h1><p class="sub">차량: ' + esc(veh ? veh.kind + ' ' + veh.plate : '전체') +
-    ' / 기간: ' + esc(period) + ' / 출력일: ' + today() + '</p>' +
+    ' / 구분: ' + esc(typeFilter || '전체') + ' / 기간: ' + esc(period) + ' / 출력일: ' + today() + '</p>' +
     '<table><thead><tr><th>날짜</th><th>차량</th><th>운전자</th><th>구분</th><th>목적지/장소</th>' +
     '<th>주행거리(km)</th><th>주유량(L)</th><th>주유금액(원)</th><th>메모</th></tr></thead><tbody>' +
     rows.map((i) => '<tr><td>' + esc(i.date) + '</td><td>' + esc(i.kind + ' ' + i.plate) + '</td><td>' + esc(i.driver) +
@@ -339,6 +344,8 @@ function init() {
   const opts = VEHICLES.map((v) => '<option value="' + esc(v.plate) + '">' + esc(v.kind + ' ' + v.plate) + '</option>').join('');
   $('vehicle').innerHTML = opts;
   $('filter').innerHTML = '<option value="">전체 차량</option>' + opts;
+  $('typeChips').innerHTML = ['전체'].concat(TYPES).map((t) =>
+    '<button type="button" data-t="' + (t === '전체' ? '' : t) + '" aria-pressed="' + (t === '전체') + '">' + t + '</button>').join('');
   $('date').value = today();
   $('driver').value = store.get('driver');
   const lastV = store.get('vehicle');
@@ -368,6 +375,12 @@ $('vehicle').addEventListener('change', renderCards);
 $('filter').addEventListener('change', () => { shown = 30; renderList(); });
 $('monthFilter').addEventListener('change', () => { shown = 30; renderList(); });
 $('pdf').addEventListener('click', printPdf);
+$('typeChips').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  typeFilter = b.dataset.t; shown = 30;
+  Array.from($('typeChips').children).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  renderList();
+});
 $('more').addEventListener('click', () => { shown += 30; renderList(); });
 $('cards').addEventListener('click', (e) => {
   const b = e.target.closest('.card'); if (!b) return;
