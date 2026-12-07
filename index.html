@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#a6e84f">
+<meta name="theme-color" content="#0c6e6b">
 <title>차량 운행일지</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
@@ -11,17 +11,17 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root {
-  --bg: #f2f7ec; --surface: #ffffff; --ink: #16241a; --muted: #5d6e62; --line: #dbe5d4;
-  --accent: #a6e84f; --accent-ink: #14301a; --accent-text: #2e7d1e;
-  --warn: #c2410c; --danger: #c62828; --track: #e5eddf;
-  --c-run: #4f8ff7; --c-fuel: #ff9a3c; --c-oil: #ffd23f; --c-etc: #b58cff; --ink-on: #14181a;
+  --bg: #f3f7f7; --surface: #ffffff; --ink: #182827; --muted: #667775; --line: #dce7e6;
+  --accent: #0c6e6b; --accent-ink: #ffffff; --accent-text: #0c6e6b;
+  --warn: #b7791f; --danger: #c62828; --track: #e5eeee;
+  --c-run: #0c6e6b; --c-fuel: #0c6e6b; --c-oil: #0c6e6b; --c-etc: #0c6e6b; --ink-on: #ffffff;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121714; --surface: #1c2420; --ink: #eef4ec; --muted: #9fb0a3; --line: #2d3a33;
-    --accent: #a6e84f; --accent-ink: #14301a; --accent-text: #a6e84f;
-    --warn: #ffa45c; --danger: #ff8a80; --track: #2d3a33;
+    --bg: #121c1b; --surface: #1b2928; --ink: #edf5f4; --muted: #a1b4b2; --line: #304341;
+    --accent: #0c6e6b; --accent-ink: #ffffff; --accent-text: #43aaa5;
+    --warn: #e0b35e; --danger: #ff8a80; --track: #304341;
     color-scheme: dark;
   }
 }
@@ -70,10 +70,10 @@ button { cursor: pointer; }
   display: block; text-align: center; padding: 9px 2px; border: 1px solid var(--line); border-radius: 8px;
   font-size: 14px; font-weight: 600; color: var(--muted); background: var(--bg);
 }
-.types label:nth-child(1) { --c: var(--c-run); }
-.types label:nth-child(2) { --c: var(--c-fuel); }
-.types label:nth-child(3) { --c: var(--c-oil); }
-.types label:nth-child(4) { --c: var(--c-etc); }
+.types label:nth-child(1) { --c: var(--accent); }
+.types label:nth-child(2) { --c: var(--accent); }
+.types label:nth-child(3) { --c: var(--accent); }
+.types label:nth-child(4) { --c: var(--accent); }
 .types span { border-color: color-mix(in srgb, var(--c) 60%, var(--line)); }
 .types input:checked + span { background: var(--c); border-color: var(--c); color: var(--ink-on); }
 .types input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
@@ -102,10 +102,10 @@ ul.log li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; g
 ul.log li:first-child { border-top: 0; }
 .row1 { font-weight: 600; }
 .tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: var(--track); margin-right: 6px; color: var(--ink-on); }
-.tag.run { background: var(--c-run); }
-.tag.fuel { background: var(--c-fuel); }
-.tag.oil { background: var(--c-oil); }
-.tag.etc { background: var(--c-etc); }
+.tag.run { background: var(--accent); color: #fff; }
+.tag.fuel { background: var(--accent); color: #fff; }
+.tag.oil { background: var(--accent); color: #fff; }
+.tag.etc { background: var(--accent); color: #fff; }
 .row2 { font-size: 14px; color: var(--muted); grid-column: 1; }
 .row3 { font-size: 14px; grid-column: 1; overflow-wrap: anywhere; }
 .amount { grid-row: 1; grid-column: 2; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -118,13 +118,13 @@ dialog h2 { margin: 0 0 6px; font-size: 19px; }
 dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
 .chips button { min-height: 36px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--c, var(--accent-text)) 55%, var(--line)); border-radius: 99px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 600; }
-.chips button[data-t="운행"] { --c: var(--c-run); }
-.chips button[data-t="주유"] { --c: var(--c-fuel); }
-.chips button[data-t="오일교환"] { --c: var(--c-oil); }
-.chips button[data-t="기타"] { --c: var(--c-etc); }
+.chips button[data-t="운행"] { --c: var(--accent); }
+.chips button[data-t="주유"] { --c: var(--accent); }
+.chips button[data-t="오일교환"] { --c: var(--accent); }
+.chips button[data-t="기타"] { --c: var(--accent); }
 .chips button[aria-pressed="true"] { background: var(--c, var(--accent)); border-color: var(--c, var(--accent)); color: var(--ink-on); }
 #tab-input .panel { border-top: 4px solid var(--accent); }
-#tab-log { border-top: 4px solid var(--c-run); }
+#tab-log { border-top: 4px solid var(--accent); }
 #printOnly { display: none; }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
 .tabbar button { flex: 1; max-width: 260px; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-size: 12.5px; font-weight: 600; }
@@ -230,7 +230,7 @@ const OIL_INTERVAL = 5000;                                                    //
 
 const TYPES = ['운행', '주유', '오일교환', '기타'];
 const TYPECLS = { '운행': 'run', '주유': 'fuel', '오일교환': 'oil', '기타': 'etc' };
-const VCOLORS = ['#ff7a7a', '#3fd0a4', '#3cc8e8', '#ff8fd0']; // 차량 카드 색 (1~4번째 차량)
+const VCOLORS = ['#0c6e6b']; // 모든 차량 카드에 청록색 포인트 적용
 let typeFilter = '';
 const $ = (id) => document.getElementById(id);
 const store = {
