@@ -169,9 +169,10 @@ dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
         <label class="field"><span>차량</span><select id="vehicle" required></select></label>
       </div>
       <div class="grid2">
-        <label class="field"><span>계기판 주행거리 (km)</span><input type="number" id="odo" inputmode="numeric" min="0" step="1" required></label>
-        <label class="field"><span>운전자</span><input type="text" id="driver" maxlength="30" required></label>
+        <label class="field"><span>오늘 주행거리 (km)</span><input type="number" id="todayKm" inputmode="numeric" min="0" step="1" required></label>
+        <label class="field"><span>총 계기판 주행거리 (km)</span><input type="number" id="odo" inputmode="numeric" min="0" step="1" required></label>
       </div>
+      <label class="field"><span>운전자</span><input type="text" id="driver" maxlength="30" required></label>
       <label class="field"><span id="destLabel">목적지</span><input type="text" id="dest" maxlength="60"></label>
       <div class="grid2">
         <label class="field" id="costField"><span id="costLabel">주유금액 (원)</span><input type="number" id="cost" inputmode="numeric" min="0" step="1"></label>
@@ -244,7 +245,7 @@ const km = (n) => n.toLocaleString('ko-KR');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date().toLocaleDateString('sv-SE');
 const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
-function normDate(d) { // 'Mon Dec 07 2026 ...' 같은 형태도 2026-12-07로 바꿔 줍니다
+function normDate(d) {
   d = String(d);
   if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
   const m = d.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{1,2}) (\d{4})/);
@@ -323,7 +324,7 @@ function renderList() {
     .sort((a, b) => (b.date.localeCompare(a.date)) || (b.odo - a.odo));
   $('list').innerHTML = rows.length ? rows.slice(0, shown).map((i) => {
     const cls = TYPECLS[i.type] || '';
-    const detail = [i.kind + ' ' + i.plate, i.driver, km(i.odo) + 'km'].concat(i.liters ? [i.liters + 'L'] : []).map(esc).join(' · ');
+    const detail = [i.kind + ' ' + i.plate, i.driver, '오늘 ' + km(Number(i.todayKm) || 0) + 'km', '누적 ' + km(i.odo)].concat(i.liters ? [i.liters + 'L'] : []).map(esc).join(' · ');
     return '<li><div class="row1"><span class="tag ' + cls + '">' + esc(i.type) + '</span>' + esc(i.date) + '</div>' +
       '<div class="amount">' + (i.cost ? won(i.cost) : '') + '</div>' +
       '<div class="row2">' + detail + '</div>' +
@@ -368,9 +369,10 @@ function printPdf() {
     '<h1>차량 운행일지</h1><p class="sub">차량: ' + esc(veh ? veh.kind + ' ' + veh.plate : '전체') +
     ' / 구분: ' + esc(typeFilter || '전체') + ' / 기간: ' + esc(period) + ' / 출력일: ' + today() + '</p>' +
     '<table><thead><tr><th>날짜</th><th>차량</th><th>운전자</th><th>구분</th><th>목적지/장소</th>' +
-    '<th>주행거리(km)</th><th>주유량(L)</th><th>주유금액(원)</th><th>메모</th></tr></thead><tbody>' +
+    '<th>오늘 주행거리(km)</th><th>총 계기판 주행거리(km)</th><th>주유량(L)</th><th>주유금액(원)</th><th>메모</th></tr></thead><tbody>' +
     rows.map((i) => '<tr><td>' + esc(i.date) + '</td><td>' + esc(i.kind + ' ' + i.plate) + '</td><td>' + esc(i.driver) +
-      '</td><td>' + esc(i.type) + '</td><td>' + esc(i.dest) + '</td><td class="n">' + km(i.odo) +
+      '</td><td>' + esc(i.type) + '</td><td>' + esc(i.dest) + '</td><td class="n">' + km(Number(i.todayKm) || 0) +
+      '</td><td class="n">' + km(i.odo) +
       '</td><td class="n">' + (i.liters || '') + '</td><td class="n">' + (i.cost ? km(i.cost) : '') +
       '</td><td>' + esc(i.memo) + '</td></tr>').join('') +
     '</tbody></table><p class="sum">' + esc(sum) + '</p>';
@@ -458,7 +460,8 @@ $('form').addEventListener('submit', async (e) => {
   if (cur && odo < cur && !confirm(v + '의 최근 주행거리(' + km(cur) + 'km)보다 작은 값입니다. 그대로 저장할까요?')) return;
   const veh = VEHICLES.find((x) => x.plate === v);
   const record = {
-    date: $('date').value, kind: veh.kind, plate: v, driver: $('driver').value.trim(), type, odo,
+    date: $('date').value, kind: veh.kind, plate: v, driver: $('driver').value.trim(), type,
+    todayKm: Number($('todayKm').value), odo,
     dest: $('dest').value.trim(),
     cost: type === '주유' ? Number($('cost').value) || 0 : 0,
     liters: type === '주유' ? Number($('liters').value) || 0 : 0,
@@ -470,7 +473,7 @@ $('form').addEventListener('submit', async (e) => {
     const res = await api({ action: 'add', record });
     items.push(Object.assign({ id: res.id }, record));
     store.set('driver', record.driver); store.set('vehicle', v);
-    ['odo', 'dest', 'cost', 'liters', 'memo'].forEach((k) => { $(k).value = ''; });
+    ['todayKm', 'odo', 'dest', 'cost', 'liters', 'memo'].forEach((k) => { $(k).value = ''; });
     render(); setStatus('저장했습니다.');
   } catch (err) {
     setStatus('저장하지 못했습니다. ' + err.message, true);
